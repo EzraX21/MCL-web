@@ -2,6 +2,8 @@
 
 MCL（mclauncher）的官方网站：**https://mcl.ezrax21.kdns.fr**
 
+[![CI](https://github.com/EzraX21/MCL-web/actions/workflows/ci.yml/badge.svg)](https://github.com/EzraX21/MCL-web/actions/workflows/ci.yml)
+
 静态站点，下载按钮默认指向 GitHub Release，可在 `public/config.js` 切到自己的 Worker / R2 直连；
 可托管在 **Cloudflare Pages** 或 **Cloudflare Workers（静态资源）**。
 
@@ -222,3 +224,18 @@ done
 ## 许可
 
 GPL-3.0-or-later，见 [LICENSE](LICENSE)。MCL 与 Mojang / Microsoft 无关联。
+
+## 检查
+
+CI（`.github/workflows/ci.yml`）在每个 PR 上跑：
+
+- 三个 JS 文件的 `node --check` 语法检查
+- 必要文件存在性（`index.html`、`config.js`、`_headers`、`_redirects`）
+- 起本地静态服务抓一次首页，确认能正常返回 HTML
+
+本地等价命令：
+
+```bash
+for f in public/app.js public/config.js worker/github-proxy.js; do node --check "$f"; done
+python3 -m http.server 8099 -d public
+```

@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 静态检查（JS 语法 + 必要文件）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: JS 语法检查
+        run: |
+          fail=0
+          for f in public/app.js public/config.js worker/github-proxy.js; do
+            if node --check "$f"; then
+              echo "ok   $f"
+            else
+              echo "FAIL $f"
+              fail=1
+            fi
+          done
+          exit $fail
+
+      - name: 必要文件存在
+        run: |
+          for f in public/index.html public/config.js public/_headers public/_redirects; do
+            test -f "$f" || { echo "::error::缺少 $f"; exit 1; }
+            echo "ok   $f"
+          done
+
+      - name: 本地起静态服务并抓首页
+        run: |
+          python3 -m http.server 8099 -d public &
+          sleep 2
+          curl -fsS http://127.0.0.1:8099/ -o /tmp/index.html
+          grep -qi "<html" /tmp/index.html || { echo "::error::首页不是 HTML"; exit 1; }
+          echo "首页可访问，长度 $(wc -c < /tmp/index.html) 字节"
